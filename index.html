@@ -379,6 +379,172 @@ tr.row-ready td{background:linear-gradient(90deg,rgba(225,249,255,.82),rgba(242,
   .docdock{gap:7px;padding:9px}.dock-title{width:100%}.doclink{flex:1;justify-content:center}.risk-mini{width:100%;margin-left:0}
 }
 @media(max-width:430px){.hero .big{font-size:3rem}.hero .meta{max-width:74%}.dotgrid{width:28px;height:28px}h1{font-size:1rem}}
+
+/* ── V3 / HUD COMMAND DECK（2026-12-11）────────────────────────────
+   全頁深色指揮艙：流動網格、掃描光、面板上緣跑馬光、通電式進場、數字滾動、
+   標題狀態燈閃爍。資訊層級不變：上排回測靠山 → 實單 → 觀察名單。 */
+:root{
+  --bg:#030a1a;--bg2:#06122b;--panel:rgba(9,22,48,.8);--panel2:#0b1c3d;
+  --line:rgba(110,190,255,.17);--line2:rgba(110,190,255,.3);
+  --tx:#e6f1ff;--tx2:#a9c2e2;--dim:#7391b8;
+  --up:#ff5d72;--dn:#22e0a8;--acc:#33b4ff;--acc2:#00e5ff;--acc3:#9b7bff;
+  --warn:#ffb020;--danger:#ff3b5c;
+}
+html{scroll-behavior:smooth;scroll-padding-top:64px}
+body{color:var(--tx);
+  background:
+    radial-gradient(900px 600px at 88% -10%,rgba(0,229,255,.17),transparent 65%),
+    radial-gradient(800px 560px at -5% 18%,rgba(124,92,255,.17),transparent 68%),
+    radial-gradient(760px 520px at 50% 112%,rgba(51,180,255,.12),transparent 70%),
+    linear-gradient(180deg,#030a1a,#050f26 60%,#030a1a);
+  background-size:auto;background-attachment:fixed}
+body::before{display:block;content:"";position:fixed;inset:-60px;z-index:-1;pointer-events:none;
+  background-image:linear-gradient(rgba(80,190,255,.075) 1px,transparent 1px),
+                   linear-gradient(90deg,rgba(80,190,255,.075) 1px,transparent 1px);
+  background-size:44px 44px;
+  mask-image:radial-gradient(1200px 900px at 50% 22%,#000 30%,transparent 86%);
+  -webkit-mask-image:radial-gradient(1200px 900px at 50% 22%,#000 30%,transparent 86%);
+  animation:gridDrift 16s linear infinite}
+body::after{content:"";position:fixed;left:0;right:0;top:0;height:150px;z-index:60;pointer-events:none;
+  background:linear-gradient(180deg,transparent,rgba(0,229,255,.045) 42%,rgba(0,229,255,.11) 50%,transparent);
+  animation:scanDown 7.5s linear infinite}
+@keyframes gridDrift{to{transform:translate(44px,44px)}}
+@keyframes scanDown{0%{transform:translateY(-170px)}100%{transform:translateY(112vh)}}
+@keyframes ledBlink{0%,49%{opacity:1}50%,100%{opacity:.18}}
+@keyframes neonPulse{0%,100%{box-shadow:0 0 0 1px rgba(0,229,255,.18),0 0 10px rgba(0,229,255,.18)}
+  50%{box-shadow:0 0 0 1px rgba(0,229,255,.55),0 0 22px rgba(0,229,255,.5)}}
+@keyframes powerOn{0%{opacity:0;transform:translateY(20px) scale(.985);filter:brightness(2.2)}
+  28%{opacity:.95}34%{opacity:.2}42%{opacity:1}50%{opacity:.45}58%{opacity:1;filter:brightness(1.25)}
+  100%{opacity:1;transform:none;filter:none}}
+@keyframes glitch{0%,90%,100%{text-shadow:0 12px 34px rgba(2,16,82,.38);transform:none}
+  91%{text-shadow:-4px 0 #00e5ff,4px 0 #ff4fd8;transform:translateX(2px)}
+  93%{text-shadow:4px 0 #00e5ff,-4px 0 #ff4fd8;transform:translateX(-3px) skewX(-4deg)}
+  95%{text-shadow:-2px 0 #00e5ff,2px 0 #ff4fd8;transform:translateX(1px)}
+  97%{text-shadow:0 12px 34px rgba(2,16,82,.38);transform:none;opacity:.55}}
+@keyframes marquee{to{transform:translateX(-50%)}}
+@keyframes ping{to{transform:scale(3.6);opacity:0}}
+@keyframes edgeRun{0%{background-position:-60% 0}100%{background-position:160% 0}}
+
+.top{background:linear-gradient(110deg,rgba(6,20,48,.94),rgba(10,38,82,.94) 68%,rgba(14,70,110,.94));
+  border:1px solid var(--line);box-shadow:0 0 36px -14px rgba(0,229,255,.6),inset 0 1px rgba(255,255,255,.05)}
+.dotgrid{animation:neonPulse 2.2s ease-in-out infinite}
+.brand::after{animation:ledBlink 2.4s steps(1) infinite}
+.pill{background:rgba(2,12,32,.55);border-color:var(--line2)}
+
+/* 導覽列（黏在頂端）與持股跑馬燈 */
+.hudnav{position:sticky;top:6px;z-index:40;display:flex;gap:6px;align-items:center;overflow-x:auto;
+  padding:7px 10px;margin:0 0 10px;border:1px solid var(--line);border-radius:13px;
+  background:rgba(4,12,30,.84);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  scrollbar-width:none;box-shadow:0 10px 30px -18px #000,0 0 24px -14px rgba(0,229,255,.6)}
+.hudnav::-webkit-scrollbar{display:none}
+.hudnav a{flex:none;font:600 .72rem var(--mono);color:#9fc4ec;text-decoration:none;padding:6px 11px;
+  border-radius:999px;border:1px solid transparent;white-space:nowrap;transition:all .18s}
+.hudnav a:hover{border-color:rgba(0,229,255,.55);color:#fff;box-shadow:0 0 14px rgba(0,229,255,.35)}
+.hudnav a.on{color:#03122b;background:#5fe6ff;box-shadow:0 0 18px rgba(0,229,255,.75)}
+.hudnav .clk{margin-left:auto;flex:none;font:600 .7rem var(--mono);color:#22e0a8;white-space:nowrap;padding-left:10px}
+.hudnav .clk i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#22e0a8;margin-right:6px;
+  box-shadow:0 0 10px #22e0a8;animation:ledBlink 1s steps(1) infinite}
+.ticker{overflow:hidden;white-space:nowrap;border:1px solid var(--line);border-radius:10px;margin:0 0 12px;
+  background:rgba(4,12,30,.6);font:600 .74rem var(--mono);color:#a9c2e2;
+  mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent);
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent)}
+.ticker .run{display:inline-block;padding:7px 0;animation:marquee 30s linear infinite}
+.ticker:hover .run{animation-play-state:paused}
+.ticker span{margin:0 18px}.ticker b{color:#fff;font-weight:700}.ticker em{font-style:normal;color:#5fe6ff;margin-right:6px}
+
+.metastrip{background:linear-gradient(100deg,rgba(8,26,58,.92),rgba(12,40,84,.92) 72%,rgba(7,70,105,.92));
+  border:1px solid var(--line);box-shadow:0 0 32px -12px rgba(0,229,255,.5)}
+.metastrip::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;pointer-events:none;
+  background:linear-gradient(90deg,transparent,#00e5ff,#9b7bff,transparent) no-repeat;background-size:35% 100%;
+  animation:edgeRun 3.2s linear infinite}
+.metastrip .pair .strategy{animation:neonPulse 2.6s ease-in-out infinite}
+#metastrip+.note{color:#86a3c6}
+
+.hero{box-shadow:0 0 0 1px rgba(124,232,255,.28),0 0 80px -22px rgba(51,120,255,.85),0 34px 80px -38px #000}
+.hero .big{animation:glitch 6s steps(1) infinite;will-change:transform}
+.hero .lb::before{animation:ledBlink 1.2s steps(1) infinite}
+.chip{transition:transform .2s,box-shadow .2s,border-color .2s}
+.chip:hover{transform:translateY(-3px);border-color:rgba(124,232,255,.6);box-shadow:0 0 24px rgba(0,229,255,.45)}
+
+section,details{position:relative;border:1px solid var(--line);
+  background:linear-gradient(180deg,rgba(12,28,60,.84),rgba(7,18,42,.86));
+  box-shadow:0 0 0 1px rgba(0,229,255,.04),0 26px 60px -40px #000,inset 0 1px rgba(255,255,255,.04);
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+section::before{content:"";position:absolute;left:0;right:0;top:0;height:2px;z-index:3;pointer-events:none;
+  background:linear-gradient(90deg,transparent,#00e5ff,#9b7bff,transparent) no-repeat;background-size:38% 100%;
+  animation:edgeRun 3.8s linear infinite}
+section::after{content:"";position:absolute;right:9px;bottom:9px;width:15px;height:15px;pointer-events:none;
+  border-right:2px solid rgba(0,229,255,.6);border-bottom:2px solid rgba(0,229,255,.6);border-radius:0 0 5px 0;
+  animation:breathe 2.4s ease-in-out infinite}
+section:hover{border-color:rgba(0,229,255,.38)}
+h2{background:linear-gradient(100deg,rgba(0,229,255,.13),rgba(51,180,255,.05) 58%,transparent);
+  border-bottom:1px solid var(--line);color:#eaf6ff;letter-spacing:.04em}
+h2::before{animation:ledBlink 1.3s steps(1) infinite}
+h2::after{content:"● ONLINE";margin-left:auto;font:600 .56rem var(--mono);letter-spacing:.16em;color:#22e0a8;
+  animation:breathe 1.8s ease-in-out infinite}
+h2 .hint{color:#7fa3c8}
+.rv{opacity:0}.rv.on{animation:powerOn .95s ease-out forwards}
+
+.tw table{border-color:var(--line)}
+th{background:rgba(51,180,255,.09);color:#7fb4e6;border-bottom-color:var(--line2)}
+td{color:#c9dcf5;border-bottom-color:rgba(110,190,255,.08)}
+td:first-child{color:#5fe6ff;text-shadow:0 0 10px rgba(0,229,255,.35)}
+td:nth-child(2){color:#fff}
+tbody tr{transition:background .15s,box-shadow .15s}
+tbody tr:nth-child(even){background:rgba(255,255,255,.02)}
+tbody tr:hover{background:rgba(0,229,255,.10);box-shadow:inset 3px 0 #00e5ff}
+tbody tr:has(.tag-stop){background:linear-gradient(90deg,rgba(255,59,92,.17),transparent 45%)}
+tr.row-stop:hover td{background:rgba(255,59,92,.3)!important}
+tr.row-ready td{background:linear-gradient(90deg,rgba(0,229,255,.15),rgba(155,123,255,.11))!important}
+@keyframes stopRow{0%,100%{background:rgba(255,59,92,.10);box-shadow:inset 0 0 0 rgba(255,59,92,0)}
+  50%{background:rgba(255,59,92,.32);color:#fff;box-shadow:inset 0 0 22px rgba(255,59,92,.38)}}
+.tag{background:rgba(255,255,255,.06);color:#a9c2e2;border-color:var(--line2)}
+.tag-new{background:rgba(0,229,255,.15);color:#7cf0ff;border-color:rgba(0,229,255,.55);box-shadow:0 0 12px rgba(0,229,255,.4)}
+.tag-stop{background:rgba(255,59,92,.2);color:#ffa3b4;border-color:#ff5d72}
+.signal-ready{color:#aef6ff;border-color:rgba(0,229,255,.55);
+  background:linear-gradient(110deg,rgba(0,229,255,.17),rgba(155,123,255,.22),rgba(0,229,255,.17));background-size:200% 100%}
+.event-tag{color:#d8ccff;background:rgba(155,123,255,.17);border-color:rgba(155,123,255,.5)}
+.event-tag.calendar{color:#ffd58a;background:rgba(255,176,32,.15);border-color:rgba(255,176,32,.5)}
+.event-tag.change{color:#ffb3c0;background:rgba(255,59,92,.15);border-color:rgba(255,93,114,.5)}
+.note{color:#7f9cc0}.note b{color:#cfe3ff}
+.info{background:linear-gradient(100deg,rgba(155,123,255,.16),rgba(155,123,255,.05));border-color:rgba(155,123,255,.4);color:#c9dcf5}
+.info b{color:#fff}
+.alert{background:linear-gradient(95deg,rgba(255,59,92,.22),rgba(255,59,92,.05) 74%);border-color:rgba(255,93,114,.5);
+  border-left-color:var(--danger);color:#ffd3da;box-shadow:0 0 28px -8px rgba(255,59,92,.6)}
+.alert .hd{color:#ff8fa2}.alert b{color:#fff}
+.alert.amber{background:linear-gradient(95deg,rgba(255,176,32,.2),rgba(255,176,32,.04) 74%);
+  border-color:rgba(255,176,32,.5);border-left-color:var(--warn);color:#ffe2ae;box-shadow:0 0 28px -8px rgba(255,176,32,.5)}
+.alert.amber .hd{color:#ffc35a}
+details>summary{background:linear-gradient(100deg,rgba(0,229,255,.11),rgba(155,123,255,.14));color:#dceaff}
+details section{background:transparent;border:0;box-shadow:none;backdrop-filter:none}
+details section::before,details section::after{display:none}
+.mcell{box-shadow:inset 0 0 0 1px rgba(110,190,255,.16)}
+.docdock{border:1px solid var(--line);box-shadow:0 0 30px -14px rgba(0,229,255,.5)}
+
+canvas{height:360px}
+.chartbox{position:relative}
+.chartbox .xh{position:absolute;top:0;bottom:0;width:1px;display:none;pointer-events:none;
+  background:linear-gradient(transparent,#5fe6ff 15%,#5fe6ff 85%,transparent)}
+.chartbox .tip{position:absolute;top:8px;display:none;pointer-events:none;z-index:4;white-space:nowrap;
+  background:rgba(3,12,30,.94);border:1px solid rgba(0,229,255,.55);border-radius:9px;padding:7px 10px;
+  font:600 .7rem/1.55 var(--mono);color:#e6f1ff;box-shadow:0 0 20px rgba(0,229,255,.4)}
+.chartbox .tip i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
+.chartbox .ping{position:absolute;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;display:none;
+  background:#5fe6ff;box-shadow:0 0 12px #00e5ff;pointer-events:none}
+.chartbox .ping::after{content:"";position:absolute;inset:-2px;border-radius:50%;border:2px solid #5fe6ff;
+  animation:ping 1.6s ease-out infinite}
+@media(max-width:760px){
+  .hudnav{top:4px;padding:6px 8px;border-radius:11px}.hudnav a{font-size:.68rem;padding:5px 9px}
+  .hudnav .clk{display:none}.ticker{font-size:.7rem}h2::after{display:none}
+  body::after{height:110px}
+}
+@media(max-width:600px){canvas{height:260px}}
+.noanim *,.noanim *::before,.noanim *::after{animation:none!important;transition:none!important}
+.noanim .rv{opacity:1}.noanim body::after{display:none}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  .rv{opacity:1}body::after{display:none}
+}
 </style>
 
 </head>
@@ -562,42 +728,109 @@ $("lamp").innerHTML=DATA.riskon
 
 // 通用折線圖：實單用線性刻度、五年用對數刻度
 function draw(id,xs,series,opts){
-  const cv=$(id);if(!cv)return;const ctx=cv.getContext("2d");
-  const W=cv.width=cv.offsetWidth*2,H=cv.height=cv.offsetHeight*2,pad=[24,80,50,64];
+  const cv=$(id);if(!cv)return;
+  if(!cv.parentNode.classList.contains("chartbox")){
+    const box=document.createElement("div");box.className="chartbox";
+    cv.parentNode.insertBefore(box,cv);box.appendChild(cv);
+    box.insertAdjacentHTML("beforeend",'<div class="xh"></div><div class="ping"></div><div class="tip"></div>');
+    const xh=box.querySelector(".xh"),tip=box.querySelector(".tip");
+    const move=e=>{const g=cv._geo;if(!g)return;const r=cv.getBoundingClientRect();
+      const px=(e.touches?e.touches[0].clientX:e.clientX)-r.left;
+      const x0=g.pad[3]/2,x1=(g.W-g.pad[1])/2;
+      if(px<x0-6||px>x1+6){xh.style.display=tip.style.display="none";return;}
+      const i=Math.max(0,Math.min(g.n-1,Math.round((px-x0)/(x1-x0)*(g.n-1))));
+      const cx=g.lx(i)/2;xh.style.display="block";xh.style.left=cx+"px";
+      const d=String(g.xs[i]);
+      tip.innerHTML=`<div style="color:#5fe6ff">${d.slice(0,4)}/${d.slice(4,6)}/${d.slice(6)}</div>`
+        +g.series.map(s=>{const v=(s.data||[])[i];return (v===null||v===undefined)?"":
+          `<div><i style="background:${s.color}"></i>${s.label} <b>${(+v).toFixed(2)}</b></div>`}).join("");
+      tip.style.display="block";
+      const tw=tip.offsetWidth;tip.style.left=Math.max(4,Math.min(r.width-tw-4,cx+(cx>r.width/2?-tw-12:12)))+"px";};
+    const hide=()=>{xh.style.display=tip.style.display="none";};
+    cv.addEventListener("mousemove",move);cv.addEventListener("mouseleave",hide);
+    cv.addEventListener("touchstart",move,{passive:true});cv.addEventListener("touchmove",move,{passive:true});
+    cv.addEventListener("touchend",hide);
+  }
+  cv._args=[xs,series,opts];
+  const still=matchMedia("(prefers-reduced-motion:reduce)").matches||!!navigator.webdriver;
+  if(cv._played||still){cv._played=true;paint(cv,1);return;}
+  const start=()=>{if(cv._played)return;cv._played=true;const t0=performance.now(),D=1300;
+    const step=t=>{const p=Math.min(1,(t-t0)/D);paint(cv,1-Math.pow(1-p,3));if(p<1)requestAnimationFrame(step);};
+    requestAnimationFrame(step);};
+  paint(cv,0);
+  if("IntersectionObserver" in window){
+    const io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){io.disconnect();start();}},{threshold:.25});
+    io.observe(cv);
+  }else start();
+}
+function niceStep(span,target){const raw=span/target,p=Math.pow(10,Math.floor(Math.log10(raw)));
+  for(const m of [1,2,2.5,5,10])if(raw<=m*p)return m*p;return 10*p;}
+function paint(cv,prog){
+  const [xs,series,opts]=cv._args,ctx=cv.getContext("2d");
+  const W=cv.width=cv.offsetWidth*2,H=cv.height=cv.offsetHeight*2,pad=[30,92,58,22];
   const all=series.flatMap(s=>s.data||[]).filter(v=>v!==null&&v!==undefined);
-  if(!all.length)return;
+  if(!all.length||!W)return;
   const log=!!opts.log,mn=Math.min(...all),mx=Math.max(...all);
-  const padv=Math.max(0.4,(mx-mn)*0.18);
-  const lo=log?mn*0.95:mn-padv, hi=log?mx*1.05:mx+padv;
+  const padv=Math.max(0.4,(mx-mn)*0.12);
+  const lo=log?mn*0.94:mn-padv, hi=log?mx*1.06:mx+padv;
   const ly=v=>log?pad[0]+(Math.log(hi)-Math.log(v))/(Math.log(hi)-Math.log(lo))*(H-pad[0]-pad[2])
                  :pad[0]+(hi-v)/(hi-lo)*(H-pad[0]-pad[2]);
   const n=xs.length,lx=i=>pad[3]+(n<2?0.5:i/(n-1))*(W-pad[1]-pad[3]);
-  ctx.font="600 20px Inter,sans-serif";ctx.fillStyle="#7089ab";ctx.strokeStyle="rgba(11,107,255,.13)";
-  ctx.lineJoin="round";ctx.lineCap="round";
-  for(const g of (opts.grid||[])){if(g<lo||g>hi)continue;ctx.beginPath();ctx.moveTo(pad[3],ly(g));ctx.lineTo(W-pad[1],ly(g));ctx.stroke();ctx.fillText(g,W-pad[1]+8,ly(g)+6);}
-  let pl=null;
-  for(let i=0;i<n;i++){const l=opts.xlab(xs[i],i);if(l&&l!==pl){pl=l;ctx.fillText(l,lx(i),H-14);ctx.beginPath();ctx.moveTo(lx(i),pad[0]);ctx.lineTo(lx(i),H-pad[2]);ctx.stroke();}}
-  // 漸層填色（只給主線）＋線條發光：亮底主題的「科技感」主要來自這兩者
+  cv._geo={W,H,pad,n,lx,ly,xs,series};
+  ctx.font="600 21px Inter,sans-serif";ctx.lineJoin="round";ctx.lineCap="round";
+  // y 軸：線性自動取整數刻度；對數用指定刻度
+  let ticks=[];
+  if(log)ticks=(opts.grid||[]).filter(g=>g>=lo&&g<=hi);
+  else{const st=niceStep(hi-lo,5);for(let v=Math.ceil(lo/st)*st;v<=hi+1e-9;v+=st)ticks.push(+v.toFixed(6));}
+  ctx.textAlign="left";
+  for(const g of ticks){const y=ly(g),base=(!log&&Math.abs(g-100)<1e-9);
+    ctx.strokeStyle=base?"rgba(95,230,255,.42)":"rgba(120,200,255,.11)";ctx.setLineDash(base?[8,8]:[]);
+    ctx.beginPath();ctx.moveTo(pad[3],y);ctx.lineTo(W-pad[1],y);ctx.stroke();
+    ctx.fillStyle=base?"#5fe6ff":"#7fa3c8";ctx.fillText(g,W-pad[1]+12,y+7);}
+  ctx.setLineDash([]);
+  // x 軸：標籤變動處為候選（月／年），再依最小間距抽稀，避免疊字
+  let pl=null,lastX=-1e9;const MINGAP=110;
+  ctx.fillStyle="#7fa3c8";ctx.strokeStyle="rgba(120,200,255,.09)";
+  for(let i=0;i<n;i++){const l=opts.xlab(xs[i],i);if(!l||l===pl)continue;pl=l;const x=lx(i);
+    if(x-lastX<MINGAP)continue;lastX=x;
+    ctx.beginPath();ctx.moveTo(x,pad[0]);ctx.lineTo(x,H-pad[2]);ctx.stroke();
+    ctx.textAlign=i===0?"left":"center";ctx.fillText(l,x,H-pad[2]+34);}
+  ctx.textAlign="left";
+  // 線與漸層：依進度由左往右描出
+  const xr=pad[3]+(W-pad[1]-pad[3])*prog;
+  ctx.save();ctx.beginPath();ctx.rect(0,0,xr+2,H);ctx.clip();
   series.forEach(s=>{
     if(s.fill){
       const g=ctx.createLinearGradient(0,pad[0],0,H-pad[2]);
-      g.addColorStop(0,s.fill);g.addColorStop(1,"rgba(255,255,255,0)");
+      g.addColorStop(0,s.fill);g.addColorStop(1,"rgba(3,10,26,0)");
       ctx.beginPath();let st=false,fx=null,lxx=null;
       for(let i=0;i<n;i++){const v=(s.data||[])[i];if(v===null||v===undefined)continue;
         const x=lx(i),y=ly(v);if(!st){ctx.moveTo(x,y);fx=x;st=true;}else ctx.lineTo(x,y);lxx=x;}
-      if(st){ctx.lineTo(lxx,H-pad[2]);ctx.lineTo(fx,H-pad[2]);ctx.closePath();
-        ctx.fillStyle=g;ctx.fill();}
+      if(st){ctx.lineTo(lxx,H-pad[2]);ctx.lineTo(fx,H-pad[2]);ctx.closePath();ctx.fillStyle=g;ctx.fill();}
     }
     ctx.save();ctx.beginPath();ctx.strokeStyle=s.color;ctx.lineWidth=s.w||3;
-    if(s.glow){ctx.shadowColor=s.glow;ctx.shadowBlur=16;}
+    if(s.glow){ctx.shadowColor=s.glow;ctx.shadowBlur=22;}
     let st2=false;
     for(let i=0;i<n;i++){const v=(s.data||[])[i];if(v===null||v===undefined)continue;
       const x=lx(i),y=ly(v);st2?ctx.lineTo(x,y):ctx.moveTo(x,y);st2=true;}
     ctx.stroke();ctx.restore();});
+  ctx.restore();
+  // 描線前緣的掃描光
+  if(prog>0&&prog<1){const g=ctx.createLinearGradient(xr-70,0,xr,0);
+    g.addColorStop(0,"rgba(95,230,255,0)");g.addColorStop(1,"rgba(95,230,255,.35)");
+    ctx.fillStyle=g;ctx.fillRect(xr-70,pad[0],70,H-pad[0]-pad[2]);}
+  // 圖例（左上）
+  ctx.font="600 21px Inter,sans-serif";
   series.forEach((s,k)=>{const last=[...(s.data||[])].reverse().find(v=>v!==null&&v!==undefined);
-    if(last===undefined)return;const y=pad[0]+22+k*30;
-    ctx.beginPath();ctx.arc(pad[3]+16,y-6,7,0,6.2832);ctx.fillStyle=s.color;ctx.fill();
-    ctx.fillStyle="#3d5a80";ctx.fillText(s.label+"  "+last,pad[3]+32,y);});
+    if(last===undefined)return;const y=pad[0]+24+k*34;
+    ctx.beginPath();ctx.arc(pad[3]+18,y-7,7,0,6.2832);ctx.fillStyle=s.color;ctx.fill();
+    ctx.fillStyle="#cfe3ff";ctx.fillText(s.label+"  "+(+last).toFixed(2),pad[3]+34,y);});
+  // 主線最後一點的脈衝點（DOM，CSS 動畫）
+  const ping=cv.parentNode.querySelector(".ping"),main=series[series.length-1];
+  if(ping&&main){let li=-1;for(let i=n-1;i>=0;i--){const v=(main.data||[])[i];if(v!==null&&v!==undefined){li=i;break;}}
+    if(li>=0&&prog>=1){ping.style.display="block";ping.style.left=lx(li)/2+"px";ping.style.top=ly(main.data[li])/2+"px";
+      ping.style.background=main.color;}
+    else ping.style.display="none";}
 }
 
 // ── 實單區塊（重建不可信就整段不顯示，絕不顯示錯的績效）──────────
@@ -694,9 +927,9 @@ if(!LA){
 
   draw("lchart",LA.dates,[
     {data:LA.bench,color:"#94a3b8",w:3,label:"加權報酬指數"},
-    {data:LA.nav,color:"#0b6bff",w:5,label:"實單淨值",
+    {data:LA.nav,color:"#3db8ff",w:5,label:"實單淨值",
      fill:"rgba(11,107,255,.20)",glow:"rgba(11,107,255,.55)"},
-  ],{log:false,grid:[95,100,105,110],xlab:d=>md(d)});
+  ],{log:false,xlab:d=>(+String(d).slice(4,6))+"月"});
   $("lchartNote").innerHTML=`真實成交價與費用重建。樣本 ${LA.dates.length} 個交易日，<b>不具統計意義</b>。`;
 
   document.querySelector("#lexits tbody").innerHTML=(LA.exits||[]).map(t=>
@@ -761,7 +994,7 @@ $("wlose").textContent=(100-S.trade_win).toFixed(1)+"%";
 // （已換算到策略指數刻度、起跑日對齊），沒有實單資料時就只畫兩條。
 function drawHist(){
   const ser=[{data:DATA.tw,color:"#94a3b8",w:3,label:"加權報酬指數(含權息)"},
-             {data:DATA.nav,color:"#0b6bff",w:4,label:"回測指數",
+             {data:DATA.nav,color:"#3db8ff",w:4,label:"回測指數",
               fill:"rgba(11,107,255,.16)",glow:"rgba(11,107,255,.45)"}];
   if(LA&&(LA.overlay||[]).some(v=>v!==null&&v!==undefined))
     ser.push({data:LA.overlay,color:"#7b5cff",w:6,label:"實單淨值(同刻度)",
@@ -774,7 +1007,7 @@ let rt;addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(()=>{
   if(LA)draw("lchart",LA.dates,[
     {data:LA.bench,color:"#8b949e",w:2,label:"加權報酬指數"},
     {data:LA.nav,color:"#58a6ff",w:4,label:"實單淨值"},
-  ],{log:false,grid:[95,100,105,110],xlab:d=>md(d)});
+  ],{log:false,xlab:d=>(+String(d).slice(4,6))+"月"});
   drawHist();},200);});
 
 // 今日實單異動：只列實單帳戶在資料日真的成交的買進／出場（2026-12-11 起不再列模型帳本異動）
@@ -794,6 +1027,58 @@ $("mgrid").innerHTML=DATA.monthly.map(m=>{const r=m.r;
   const bg=r>0?`rgba(217,43,75,${a})`:`rgba(14,159,110,${a})`;
   const fg=a>.34?"#fff":"var(--tx)";
   return `<div class="mcell" style="background:${bg};color:${fg}">${m.ym.slice(2)}<br><b>${sg(r)}</b></div>`;}).join("");
+
+// ── V3 HUD：導覽列、持股跑馬燈、通電進場、數字滾動（純呈現層）─────────────
+(()=>{
+  const still=matchMedia("(prefers-reduced-motion:reduce)").matches||!!navigator.webdriver;
+  if(navigator.webdriver)document.documentElement.classList.add("noanim");   // 自動截圖（喬喬 snap_site）不播動畫，避免截到半透明
+  const secs=[...document.querySelectorAll("body>section")].filter(s=>s.style.display!=="none"&&s.querySelector("h2"));
+  const short=t=>t.includes("持股")?"持股":t.includes("異動")?"今日異動":t.includes("淨值走勢")?"實單淨值"
+    :t.includes("回測歷史")?"回測歷史":t.includes("進出紀錄")?"進出紀錄":t.includes("觀察名單")?"觀察名單":t.slice(0,6);
+  const nav=document.createElement("nav");nav.className="hudnav";
+  nav.innerHTML='<a href="#hero">總覽</a>'+secs.map((s,i)=>{s.id=s.id||("sec"+i);
+    return `<a href="#${s.id}">${short(s.querySelector("h2").firstChild.textContent.trim())}</a>`}).join("")
+    +'<span class="clk"><i></i><span id="hudclk"></span></span>';
+  const top=document.querySelector(".top");top.after(nav);
+  const clk=()=>{const d=new Date(),p=x=>String(x).padStart(2,"0");
+    const e=document.getElementById("hudclk");if(e)e.textContent=`資料日 ${$("today").textContent} · ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;};
+  clk();setInterval(clk,1000);
+  // 持股跑馬燈：只取實單帳戶持股（資料日收盤，不是即時報價）
+  if(LA&&LA.holds.length){
+    const items=LA.holds.map(h=>`<span><em>${h.code}</em><b>${h.name}</b> ${num(h.close)} `
+      +`<span class="${cls(h.ret)}" style="margin:0">${sg(h.ret)}%</span></span>`).join("");
+    const one=`<span style="color:#5fe6ff">◆ 實單持股 ${LA.holds.length} 檔 · 資料日收盤</span>`+items;
+    const tk=document.createElement("div");tk.className="ticker";
+    tk.innerHTML=`<div class="run">${one.repeat(6)}</div>`;nav.after(tk);
+  }
+  // 導覽高亮＋通電進場
+  const links=[...nav.querySelectorAll("a")];
+  const targets=[$("hero"),...secs];
+  if("IntersectionObserver" in window){
+    if(!still){
+      const rv=[...targets,$("metastrip"),document.querySelector("details"),document.querySelector(".docdock")].filter(Boolean);
+      rv.forEach(e=>e.classList.add("rv"));
+      const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("on");io.unobserve(e.target);}}),{threshold:.08});
+      rv.forEach(e=>io.observe(e));
+      setTimeout(()=>rv.forEach(e=>e.classList.add("on")),6000);   // 保險：任何情況都不讓內容一直隱藏
+    }
+    const spy=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;
+      const k=targets.indexOf(e.target);links.forEach((a,i)=>a.classList.toggle("on",i===k));
+      const a=links[k];if(a&&nav.scrollWidth>nav.clientWidth)nav.scrollTo({left:a.offsetLeft-40,behavior:"smooth"});}),
+      {rootMargin:"-30% 0px -60% 0px"});
+    targets.forEach(t=>t&&spy.observe(t));
+  }
+  // 數字滾動：主數字、小卡、上排比較列
+  if(!still){
+    const roll=el=>{const t=el.textContent,m=t.match(/^([^\d]*?)(\d[\d,]*\.?\d*)([\s\S]*)$/);if(!m)return;
+      const end=parseFloat(m[2].replace(/,/g,""));if(!isFinite(end))return;
+      const dec=(m[2].split(".")[1]||"").length,t0=performance.now(),D=1100+Math.random()*500;
+      const step=now=>{const p=Math.min(1,(now-t0)/D),v=end*(1-Math.pow(1-p,3));
+        el.textContent=m[1]+v.toFixed(dec)+m[3];if(p<1)requestAnimationFrame(step);else el.textContent=t;};
+      requestAnimationFrame(step);};
+    document.querySelectorAll(".hero .big,.chip .v,#metastrip .pair b").forEach(roll);
+  }
+})();
 </script>
 </body>
 </html>
