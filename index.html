@@ -545,6 +545,32 @@ canvas{height:360px}
   *,*::before,*::after{animation:none!important;transition:none!important}
   .rv{opacity:1}body::after{display:none}
 }
+
+/* ── V4 / NAV RACER（2026-12-11）：HERO 右側改為實單淨值回放，線頭發光往前跑、數字與日期跟著跳 ── */
+.racer{position:relative;align-self:center;width:100%;height:310px;border-radius:20px;overflow:hidden;z-index:2;
+  background:linear-gradient(180deg,rgba(1,6,20,.9),rgba(2,10,30,.82));
+  border:1px solid rgba(124,232,255,.3);
+  box-shadow:inset 0 0 40px rgba(0,229,255,.08),0 0 34px -10px rgba(0,229,255,.55),0 22px 40px -24px #000}
+.racer #racecv{position:absolute;inset:0;width:100%;height:100%;display:block}
+.racer .rc-txt{position:absolute;left:16px;top:13px;right:14px;z-index:2;pointer-events:none}
+.racer .rc-hd{display:flex;align-items:center;gap:8px;font:600 .66rem var(--mono);letter-spacing:.1em;color:#9fc4ec}
+.racer .rc-hd i{font-style:normal;font-size:.54rem;letter-spacing:.14em;color:#03122b;background:#5fe6ff;
+  padding:2px 6px;border-radius:4px;box-shadow:0 0 12px rgba(0,229,255,.7);animation:ledBlink 1.1s steps(1) infinite}
+.racer .rc-val{font:800 2.5rem/1.05 var(--mono);letter-spacing:-.04em;color:#fff;margin-top:5px;
+  text-shadow:0 0 22px rgba(95,230,255,.55)}
+.racer .rc-sub{display:flex;align-items:center;gap:9px;margin-top:3px;font:700 .82rem var(--mono);color:#e6f1ff}
+.racer .rc-sub b{font-size:.74rem;padding:2px 8px;border-radius:5px;color:#fff}
+.racer .rc-sub b.pos{background:var(--up);box-shadow:0 0 14px rgba(255,93,114,.6)}
+.racer .rc-sub b.neg{background:#0fae82;box-shadow:0 0 14px rgba(34,224,168,.55)}
+.racer .rc-bench{margin-top:5px;font:600 .64rem var(--mono);color:#8ea9c9}
+.racer .rc-bench b.pos{color:#ff8fa2}.racer .rc-bench b.neg{color:#5ff0c4}
+@media(max-width:900px){.racer{height:280px}.racer .rc-val{font-size:2.1rem}}
+@media(max-width:760px){
+  .racer{height:220px;margin-top:14px;border-radius:15px}
+  .racer .rc-val{font-size:2rem}
+  .hero .meta{max-width:100%}
+}
+@media(max-width:430px){.hero .meta{max-width:100%}}
 </style>
 
 </head>
@@ -868,10 +894,12 @@ if(!LA){
       ["已實現勝率",(LSTAT.win===null?"—":LSTAT.win+"%"),"起跑至今"],
      ].map(([k,v,x])=>`<div class="chip"><div class="k">${k}</div><div class="v">${v}</div><div class="k" style="font-weight:400">${x}</div></div>`).join("")
     +`</div></div>`
-    +`<div class="coreviz" aria-hidden="true"><div class="orbit orbit-a"></div><div class="orbit orbit-b"></div>`
-    +`<i class="node n1"></i><i class="node n2"></i><i class="node n3"></i>`
-    +`<div class="core"><span>W2 AI</span><b>AUTONOMOUS</b><small>EXECUTION ONLINE</small></div>`
-    +`<div class="scanbeam"></div></div>`;
+    +`<div class="racer" aria-hidden="true"><div class="rc-txt">`
+    +`<div class="rc-hd"><span>回測指數回放</span><i>回測 REPLAY</i></div>`
+    +`<div class="rc-val" id="rcVal">—</div>`
+    +`<div class="rc-sub"><span id="rcDate"></span><b id="rcPct"></b></div>`
+    +`<div class="rc-bench" id="rcBench"></div></div>`
+    +`<canvas id="racecv"></canvas></div>`;
 
   if((LA.pending_exits||[]).length){
     const pending=LA.pending_exits.map(c=>{const h=LA.holds.find(x=>x.code===c);return h?`${c} ${h.name}`:c;});
@@ -1078,6 +1106,82 @@ $("mgrid").innerHTML=DATA.monthly.map(m=>{const r=m.r;
       requestAnimationFrame(step);};
     document.querySelectorAll(".hero .big,.chip .v,#metastrip .pair b").forEach(roll);
   }
+})();
+
+// ── V4 回測指數回放：把回測歷史從起點一路「跑」到資料日，鏡頭跟著線頭，跑完拉遠看全貌再重播 ──
+(()=>{
+  const cv=document.getElementById("racecv");
+  if(!cv||!DATA.nav||DATA.nav.length<3)return;   // 跑的是上排那條回測歷史（非實單）
+  const ctx=cv.getContext("2d"),nav=DATA.nav,n=nav.length,dates=DATA.nav_dates;
+  const bn=(DATA.tw&&DATA.tw.length===n)?DATA.tw:null;
+  const still=matchMedia("(prefers-reduced-motion:reduce)").matches||!!navigator.webdriver;
+  const PLAY=14000,ZOOM=1300,HOLD=3200,TOTAL=PLAY+ZOOM+HOLD,win=Math.max(14,Math.round(n*0.3)),GS=Math.max(5,Math.round(win/8));
+  const eVal=document.getElementById("rcVal"),eDate=document.getElementById("rcDate"),
+        ePct=document.getElementById("rcPct"),eBn=document.getElementById("rcBench");
+  const at=(a,f)=>{const i=Math.floor(f),j=Math.min(n-1,i+1);return a[i]+(a[j]-a[i])*(f-i);};
+  const sgn=v=>(v>=0?"+":"")+v.toFixed(2)+"%";
+  let ylo=null,yhi=null,t0=null,lastT=0,vis=true;
+  if("IntersectionObserver" in window)new IntersectionObserver(es=>{vis=es.some(e=>e.isIntersecting);}).observe(cv);
+  function frame(now){
+    if(!still)requestAnimationFrame(frame);
+    if(!vis||document.hidden)return;
+    if(t0===null)t0=now;
+    const t=still?PLAY+ZOOM:(now-t0)%TOTAL;
+    if(t<lastT){ylo=yhi=null;}lastT=t;
+    const p=Math.min(1,t/PLAY),idx=(n-1)*p;
+    const z=t<=PLAY?0:Math.min(1,(t-PLAY)/ZOOM),ze=z*z*(3-2*z);
+    let e=idx+win*0.24,s=e-win;
+    s=s*(1-ze);e=e*(1-ze)+(n-1+n*0.07)*ze;
+    const W=cv.width=cv.offsetWidth*2,H=cv.height=cv.offsetHeight*2;if(!W||!H)return;
+    const top=H*0.46,bot=H-26,cur=at(nav,idx);
+    let lo=cur,hi=cur;
+    for(let i=Math.max(0,Math.floor(s));i<=Math.floor(idx);i++){
+      lo=Math.min(lo,nav[i]);hi=Math.max(hi,nav[i]);}
+    // 縱軸只跟實單淨值（大盤線超出範圍就出框），線的起伏才看得清楚；拉遠看全貌時才把大盤納入
+    if(bn&&ze>0){let bl=lo,bh=hi;for(let i=0;i<n;i++){bl=Math.min(bl,bn[i]);bh=Math.max(bh,bn[i]);}
+      lo+=(bl-lo)*ze;hi+=(bh-hi)*ze;}
+    const pad=Math.max(cur*0.05,(hi-lo)*0.25);lo-=pad;hi+=pad;
+    if(ylo===null||still){ylo=lo;yhi=hi;}else{ylo+=(lo-ylo)*0.1;yhi+=(hi-yhi)*0.1;}
+    const X=i=>(i-s)/(e-s)*W,Y=v=>top+(yhi-v)/(yhi-ylo)*(bot-top);
+    ctx.save();ctx.beginPath();ctx.rect(0,top-14,W,H-top+14);ctx.clip();
+    // 會跟著鏡頭往左流動的格線
+    ctx.lineWidth=1;ctx.strokeStyle="rgba(120,200,255,.09)";
+    for(let i=Math.ceil(s/GS)*GS;i<=e;i+=GS){const x=X(i);ctx.beginPath();ctx.moveTo(x,top-10);ctx.lineTo(x,H);ctx.stroke();}
+    for(let k=0;k<=3;k++){const y=top+(bot-top)*k/3;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+    if(100>ylo&&100<yhi){ctx.setLineDash([8,8]);ctx.strokeStyle="rgba(95,230,255,.4)";
+      ctx.beginPath();ctx.moveTo(0,Y(100));ctx.lineTo(W,Y(100));ctx.stroke();ctx.setLineDash([]);
+      ctx.fillStyle="rgba(95,230,255,.75)";ctx.font="600 18px Inter,sans-serif";ctx.fillText("100",8,Y(100)-6);}
+    const trace=a=>{const i0=Math.max(0,Math.floor(s)-1),i1=Math.floor(idx);ctx.beginPath();
+      for(let i=i0;i<=i1;i++){i===i0?ctx.moveTo(X(i),Y(a[i])):ctx.lineTo(X(i),Y(a[i]));}
+      ctx.lineTo(X(idx),Y(at(a,idx)));return i0;};
+    ctx.lineJoin="round";ctx.lineCap="round";
+    if(bn){trace(bn);ctx.strokeStyle="rgba(148,163,184,.6)";ctx.lineWidth=3;ctx.stroke();}
+    const hx=X(idx),hy=Y(cur);
+    const i0=trace(nav);ctx.lineTo(hx,H);ctx.lineTo(X(i0),H);ctx.closePath();
+    const fg=ctx.createLinearGradient(0,top,0,H);fg.addColorStop(0,"rgba(61,184,255,.34)");fg.addColorStop(1,"rgba(61,184,255,0)");
+    ctx.fillStyle=fg;ctx.fill();
+    trace(nav);const lg=ctx.createLinearGradient(Math.max(0,hx-W*0.5),0,hx,0);
+    lg.addColorStop(0,"#2f7bff");lg.addColorStop(.8,"#5fe6ff");lg.addColorStop(1,"#ffffff");
+    ctx.save();ctx.strokeStyle=lg;ctx.lineWidth=5;ctx.shadowColor="#00e5ff";ctx.shadowBlur=24;ctx.stroke();ctx.restore();
+    // 線頭：光暈＋亮點＋向右延伸的現值線
+    const pulse=still?1:1+0.25*Math.sin(now/140),R=54*pulse;
+    const hg=ctx.createRadialGradient(hx,hy,0,hx,hy,R);
+    hg.addColorStop(0,"rgba(255,255,255,.95)");hg.addColorStop(.18,"rgba(95,230,255,.75)");hg.addColorStop(1,"rgba(95,230,255,0)");
+    ctx.fillStyle=hg;ctx.beginPath();ctx.arc(hx,hy,R,0,6.2832);ctx.fill();
+    ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(hx,hy,7,0,6.2832);ctx.fill();
+    ctx.setLineDash([5,7]);ctx.strokeStyle="rgba(255,255,255,.45)";ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.moveTo(hx+12,hy);ctx.lineTo(W,hy);ctx.stroke();ctx.setLineDash([]);
+    ctx.restore();
+    // 文字：現值、日期、相對起跑日漲跌、同期大盤
+    const d=String(dates[Math.round(idx)]),r=cur-100;
+    eVal.textContent=cur.toFixed(2);
+    eDate.textContent=d.slice(0,4)+"."+d.slice(4,6)+"."+d.slice(6);
+    ePct.textContent=(r>=0?"▲ ":"▼ ")+sgn(r);ePct.className=r>=0?"pos":"neg";
+    if(bn){const b=at(bn,idx)-100;eBn.innerHTML=`同期加權 <b class="${b>=0?"pos":"neg"}">${sgn(b)}</b> · 起點 = 100`;}
+    else eBn.textContent="起點 = 100";
+  }
+  requestAnimationFrame(frame);
+  if(still)addEventListener("resize",()=>requestAnimationFrame(frame));
 })();
 </script>
 </body>
