@@ -734,6 +734,13 @@ html{background-color:#040e23}.dashboard .books .book:focus-visible{outline:2px 
 .w2gate div b{color:#72ecff}.w2gate strong{color:#fff}
 .w2gate small{display:block;color:#a6c7e9;font-size:.76rem}
 @media(max-width:500px){.w2gate{padding:9px;font-size:.78rem}.w2gate small,.testspan{font-size:.7rem}}
+#breadthPanel #brchart{display:block;height:320px;width:100%;touch-action:pan-y;cursor:crosshair;margin:8px 0}
+.brNow,.brRead{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;background:#0c2341;padding:12px 15px;border-radius:10px;margin:12px 0 16px;line-height:1.7;font-size:.86rem;color:#b7cee7}
+.brNow b,.brRead b{color:#edf7ff}.brNow strong{color:#69e6fa}
+.brKeys button[aria-pressed=true]{border-color:currentColor;background:#183961}
+.brRead button:disabled{opacity:.42;cursor:default}
+#breadthPanel .note{font-size:.82rem;color:#abc2dc;line-height:1.85}
+#breadthPanel{scroll-margin-top:100px}
 </style></head><body>
 <div id="shell"><div class="top"><div class="brand"><div class="dotgrid"></div><h1 id="name">台股策略觀察站</h1></div>
 <div class="pills"></div></div>
@@ -906,10 +913,120 @@ function refresh(){
  if(ap)animate({nav:series[key].map(x=>x*100),tw:series.t.map(x=>x*100),nav_dates:idx.map(i=>days[i])})
 }
 const group=['','0050 週線','006201 V 型','006201 較高低點','個股空單']
+const brTypes=[
+ ['▼','跌破 25%','#52dfb9'],['▲','收復 25%','#ff9f91'],['●','連兩日 ≥50%','#ffd474'],
+ ['◆','低檔回升','#8bc5ff'],['◆','高檔轉弱','#dbafff']
+]
+function brEvents(a,i){
+ const v=a[i],p=a[i-1],r=a.slice(Math.max(0,i-20),i)
+ return [p>=25&&v<25,p<25&&v>=25,i>=2&&a[i-2]<50&&p>=50&&v>=50,
+  i>=20&&p<25&&p===Math.min(...r)&&v>p,i>=20&&p>=50&&p===Math.max(...r)&&v<p]
+}
+function brStatus(v,p){
+ if(v<25)return '低於 25% · 無多單目標才篩空'
+ if(v<50)return '達 V 型廣度門檻 · 仍須確認兩市反攻'
+ return p>=50?'連兩日達 50% · 空單符合廣度回補條件':'達 50% · 等待次日確認'
+}
+let brRange=0,brFilter=-1
+function showBreadth(range=brRange,filter=brFilter){
+ brRange=range;brFilter=filter
+ const a=S.breadth,dates=idx.slice(-([60,120,idx.length][range])),n=dates.length
+ const v=100*P.br.up/P.br.n,p=100*P.br.prev_up/P.br.prev_n
+ const flags=dates.map(i=>brEvents(a,i))
+ const visible=k=>filter===-1||filter===k
+ const hits=flags.flatMap((row,j)=>row.some((on,k)=>on&&visible(k))?[j]:[])
+ let cursor=hits.at(-1)??n-1
+ $('#paper').innerHTML=`<section id="breadthPanel">
+ <div class="row"><h2>市場廣度 · 轉折與策略門檻</h2><span class="sub">收盤站上月線的股票占比</span></div>
+ <div class="brNow"><span>${date(P.end)} 收盤　${p.toFixed(2)}% → <b>${breadth}</b></span><strong>${brStatus(v,p)}</strong></div>
+ <div class="row"><b>回測　${dt(dates[0])} — ${dt(dates.at(-1))}</b>${opts(['近 60 日','近 120 日','所選全期'],range,'showBreadth')}</div>
+ <div class="tools brKeys">${[['','全部','#cfe3ff'],...brTypes].map(([s,label,c],i)=>`<button style="color:${c}" aria-pressed="${filter===i-1}" onclick="showBreadth(brRange,${i-1})">${s} ${label} · ${i?flags.filter(row=>row[i-1]).length:hits.length}</button>`).join('')}</div>
+ <canvas id="brchart" tabindex="0" aria-label="市場廣度與加權含息走勢，左右鍵逐日查看"></canvas>
+ <div class="row brRead"><div id="brDay"></div><div class="tools"><button id="brPrev">‹ 上一筆</button><button id="brNext">下一筆 ›</button></div></div>
+ <div class="note">點選圖例篩選訊號，移動或點選圖表可逐日比對加權含息走勢。上圖按交易日計，重疊訊號可分別查看。<br>
+ <b>策略門檻</b>　低於 25% 且無多單目標才篩空。V 型反攻需廣度 ≥25% 或兩市均漲 ≥5%，另須滿足價格條件。連續兩日 ≥50% 時排定空單回補，僅標首次成立日。<br>
+ <b>轉折觀察</b>　前一日廣度為近 20 日最低且低於 25%，今天回升，或前一日為近 20 日最高且達 50%，今天轉弱。標記在轉向當日，不能單獨確認底部、頭部或實際成交。</div></section>`
+ const cv=$('#brchart'),ctx=cv.getContext('2d')
+ const bench=dates.map(i=>S.t[i]),lo=Math.min(...bench),hi=Math.max(...bench)
+ function render(){
+  const w=cv.clientWidth,h=320,L=13,R=w-44
+  if(!w)return
+  cv.width=2*w;cv.height=h*2;ctx.scale(2,2)
+  const x=j=>L+(R-L)*j/(n-1),y=v=>194-v*1.8,z=v=>282-51*(v-lo)/(hi-lo||1)
+  const line=(x1,y1,x2,y2,c)=>{ctx.strokeStyle=c;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()}
+  const txt=(s,x,y,c,align='left')=>{ctx.textAlign=align;ctx.fillStyle=c;ctx.fillText(s,x,y)}
+  ctx.font='12px sans-serif'
+  for(const [top,bottom,c] of [[100,50,'#ffd47413'],[50,25,'#8bc5ff0d'],[25,0,'#52dfb91c']]){
+   ctx.fillStyle=c;ctx.fillRect(L,y(top),R-L,y(bottom)-y(top))
+  }
+  for(const q of [0,25,50,75,100]){
+   const c=q===25?'#52dfb9':q===50?'#ffd474':'#92acce'
+   ctx.setLineDash([4,4]);line(L,y(q),R,y(q),c+(q===25||q===50?'cc':'44'));ctx.setLineDash([])
+   txt(q+'%',R+5,y(q)+4,c)
+  }
+  function path(values,scale,c){
+   ctx.beginPath();ctx.strokeStyle=c;ctx.lineWidth=n>300?1.1:1.8
+   values.forEach((v,j)=>ctx.lineTo(x(j),scale(v)));ctx.stroke();ctx.lineWidth=1
+  }
+  path(dates.map(i=>a[i]),y,'#69e6fa')
+  txt('加權含息 · 同期走勢（獨立刻度）',L,218,'#9eb5d8')
+  path(bench,z,'#a4bbde')
+  const ticks=w<550?3:6
+  for(let q=0;q<ticks;q++){
+   const j=Math.round(q*(n-1)/(ticks-1))
+   txt(dt(dates[j]).slice(2),x(j),307,'#9eb5d8',q===0?'left':q===ticks-1?'right':'center')
+  }
+  ctx.font=(n>300?'9':'14')+'px sans-serif'
+  flags.forEach((row,j)=>row.forEach((on,k)=>{
+   if(!on||!visible(k))return
+   const yy=Math.max(20,Math.min(189,y(a[dates[j]])+(k===0||k===3?11:-11)))
+   const xx=x(j),r=n>300?2:4.5
+   ctx.beginPath()
+   if(k===2)ctx.arc(xx,yy,r,0,2*Math.PI)
+   else {
+    const sign=k===0?1:-1
+    ctx.moveTo(xx,yy+sign*r);ctx.lineTo(xx-r,yy-(k<2?sign*r:0))
+    if(k>=3)ctx.lineTo(xx,yy+r)
+    ctx.lineTo(xx+r,yy-(k<2?sign*r:0));ctx.closePath()
+   }
+   ctx.fillStyle=brTypes[k][2];ctx.strokeStyle='#10213b';ctx.lineWidth=1;ctx.fill();ctx.stroke()
+  }))
+  const occupied=[]
+  ctx.font='bold 12px sans-serif'
+  for(const k of (filter<0?[3,4,2]:[filter])){
+   const j=flags.findLastIndex(row=>row[k])
+   if(j<0)continue
+   const xx=Math.max(L+54,Math.min(R-54,x(j)))
+   if(occupied.some(q=>Math.abs(q-xx)<110))continue
+   occupied.push(xx)
+   const label=dt(dates[j]).slice(5)+' '+brTypes[k][1]
+   line(x(j),35,x(j),Math.max(35,y(a[dates[j]])-18),brTypes[k][2]+'77')
+   ctx.fillStyle='#10213b';ctx.fillRect(xx-55,13,110,21)
+   txt(label,xx,28,brTypes[k][2],'center')
+  }
+  const i=dates[cursor]
+  line(x(cursor),10,x(cursor),285,'#ffffff88')
+  for(const yy of [y(a[i]),z(S.t[i])]){
+   ctx.beginPath();ctx.arc(x(cursor),yy,4,0,2*Math.PI);ctx.fillStyle='white';ctx.fill()
+  }
+  const tags=brTypes.map(([s,l,c],k)=>flags[cursor][k]?`<b style="color:${c}">${s} ${l}</b>`:'').filter(Boolean)
+  $('#brDay').innerHTML=`<b>${dt(i)}　${i?a[i-1].toFixed(2)+'% → ':''}${a[i].toFixed(2)}%</b>　${tags.join('　')||'無新增訊號'}<br>${brStatus(a[i],a[i-1])}　·　加權含息 ${num(S.t[i])}${hits.length?'':'<br>此期間無符合篩選的訊號'}`
+  $('#brPrev').disabled=!hits.some(j=>j<cursor)
+  $('#brNext').disabled=!hits.some(j=>j>cursor)
+ }
+ cv._redraw=render
+ const choose=j=>{cursor=Math.max(0,Math.min(n-1,j));render()}
+ const pick=e=>choose(Math.round((e.clientX-cv.getBoundingClientRect().left-13)/(cv.clientWidth-57)*(n-1)))
+ cv.onpointerdown=pick
+ cv.onpointermove=e=>{if(e.pointerType==='mouse'||e.buttons)pick(e)}
+ cv.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();choose(cursor+(e.key==='ArrowLeft'?-1:1))}}
+ $('#brPrev').onclick=()=>choose(hits.findLast(j=>j<cursor)??cursor)
+ $('#brNext').onclick=()=>choose(hits.find(j=>j>cursor)??cursor)
+ render()
+}
+
 function extra(){
- const br=S.br
- $('#paper').innerHTML=`<section><div class="row"><h2>市場廣度 · 回測期間</h2><span class="sub">${date(P.end)} 站上月線比率　${(100*br.prev_up/br.prev_n).toFixed(2)}% → ${breadth}</span></div><canvas id="brchart"></canvas><p class="note">低於 25% 且無多單目標才篩空。連續兩日達 50% 排回補。V 型反攻前低為 265.21，已啟動月線防守。廣度與上圖同期。</p></section>`
- draw('brchart',idx,[['br',idx.map(i=>S.breadth[i])]],false,true)
+ showBreadth()
  let pnl=[0,0,0,0]
  for(let i=base+1;i<=last;i++)for(let j=0;j<3;j++)pnl[j]+=S.pnl[i][j]/S.a[base]*100
  pnl[3]=stat.a.ret-pnl[0]-pnl[1]-pnl[2]
@@ -1170,7 +1287,7 @@ function init(){
   return
  }
  const ticker=`<span><em>實單 ${when}</em>　${desc}</span><span>${P.support}</span><span>加權週收門檻 <b>${num(P.gate.gate)}</b></span><span>市場廣度 <b>${breadth}</b></span>`
- const links=ap?[['實單','decision'],['成交','jump1'],['績效','jump0'],['回測交易','jump3'],['月報酬','jump4']]:[['實單','hero'],['部位','plans'],['績效','jump0'],['風險','riskTable']]
+ const links=ap?[['實單','decision'],['成交','jump1'],['廣度','breadthPanel'],['績效','jump0'],['回測交易','jump3'],['月報酬','jump4']]:[['實單','hero'],['部位','plans'],['績效','jump0'],['風險','riskTable']]
  $('#links').innerHTML=links.map(([x,id])=>`<button class="jump" onclick="document.getElementById('${id}').scrollIntoView()">${x}</button>`).join('')
  main.innerHTML=`<div class="ticker"><div class="run">${ticker.repeat(6)}</div></div>${plus()}<div id="summary"></div><div id="comparison"></div>${ap?'<div id="paper"></div><div id="attrib"></div><div id="ledger"></div><div id="months"></div>':''}
  <details><summary>資料來源、成本與回測限制</summary><div class="detailsText">
